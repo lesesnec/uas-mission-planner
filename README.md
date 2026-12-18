@@ -20,6 +20,8 @@ it, and a port control zone across the route out. The far edge is beyond the
 50 km radio range, so the planner turned TERN-3's tracks north–south (purple).
 That way each trip out of radio contact lasts under 4 minutes instead of 44.*
 
+**[Design memo](docs/DESIGN_MEMO.md)**: a one-page summary of the problem, key decisions, alternatives I rejected, what I tested, and what I would do next.
+
 **Headline results**
 * **Constraint-driven optimization:** for each aircraft the planner tries 13
   track angles. It keeps the lowest-energy plan that meets every constraint:
