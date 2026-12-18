@@ -1,0 +1,17 @@
+# Notional scenario. Coordinates are illustrative, not real airspace.
+name: single_aircraft_overreach
+description: 'Negative case: one aircraft cannot search 400 km2 within its 20% energy reserve; the plan must be rejected (SYS-MP-004).'
+launch:
+  lat: 50.33
+  lon: -4.63
+n_aircraft: 1
+search_area:
+- - 50.10517
+  - -4.77088
+- - 50.10517
+  - -4.48912
+- - 49.92531
+  - -4.48912
+- - 49.92531
+  - -4.77088
+no_fly_zones: []

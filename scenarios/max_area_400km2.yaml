@@ -1,0 +1,27 @@
+# Notional scenario. Coordinates are illustrative, not real airspace.
+name: max_area_400km2
+description: 'SYS-MP-006 sizing case: 3 aircraft, 20 km x 20 km area.'
+launch:
+  lat: 50.33
+  lon: -4.63
+n_aircraft: 3
+search_area:
+- - 50.10517
+  - -4.77088
+- - 50.10517
+  - -4.48912
+- - 49.92531
+  - -4.48912
+- - 49.92531
+  - -4.77088
+no_fly_zones:
+- name: wind_farm_W1
+  polygon:
+  - - 50.03322
+    - -4.68635
+  - - 50.03322
+    - -4.64409
+  - - 50.00624
+    - -4.64409
+  - - 50.00624
+    - -4.68635

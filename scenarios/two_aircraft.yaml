@@ -1,0 +1,27 @@
+# Notional scenario. Coordinates are illustrative, not real airspace.
+name: two_aircraft
+description: 2 aircraft, ~150 km2 area near shore with a wind farm in the middle.
+launch:
+  lat: 50.33
+  lon: -4.63
+n_aircraft: 2
+search_area:
+- - 50.16812
+  - -4.71453
+- - 50.16812
+  - -4.54547
+- - 50.0602
+  - -4.53138
+- - 50.05121
+  - -4.71453
+no_fly_zones:
+- name: wind_farm_W2
+  polygon:
+  - - 50.13215
+    - -4.65113
+  - - 50.13215
+    - -4.60887
+  - - 50.09618
+    - -4.60887
+  - - 50.09618
+    - -4.65113

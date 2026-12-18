@@ -1,0 +1,23 @@
+name: verify
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - name: Requirement verification tests
+        run: pytest -v --evidence verification/results.json
+      - name: Plan every scenario
+        run: |
+          for s in coastal_a two_aircraft max_area_400km2; do python -m planner scenarios/$s.yaml --out out; done
+          # Negative case must be rejected (exit code 2)
+          python -m planner scenarios/single_aircraft_overreach.yaml --out out --no-plot && exit 1 || [ $? -eq 2 ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plans-and-evidence
+          path: |
+            out/
+            verification/results.json
