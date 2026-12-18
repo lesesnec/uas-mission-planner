@@ -1,0 +1,78 @@
+{
+  "repo": "uas-mission-planner",
+  "commit": "42ec38ebe4a4",
+  "generated": "2026-12-18T09:16:15+00:00",
+  "results": [
+    {
+      "nodeid": "tests/test_requirements.py::test_sys_mp_001_coverage",
+      "measured": {
+        "min_coverage": 0.9883
+      },
+      "requirements": [
+        "SYS-MP-001"
+      ],
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "tests/test_requirements.py::test_sys_mp_002_partition_balance",
+      "measured": {
+        "max_area_deviation": 0.0
+      },
+      "requirements": [
+        "SYS-MP-002"
+      ],
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "tests/test_requirements.py::test_sys_mp_003_nfz_clearance",
+      "measured": {
+        "min_nfz_clearance_m": 203.0619
+      },
+      "requirements": [
+        "SYS-MP-003"
+      ],
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "tests/test_requirements.py::test_sys_mp_004_energy_reserve",
+      "measured": {
+        "max_energy_fraction_accepted": 0.5032,
+        "overreach_energy_fraction": 1.2167
+      },
+      "requirements": [
+        "SYS-MP-004"
+      ],
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "tests/test_requirements.py::test_sys_mp_005_link_range_and_rally",
+      "measured": {
+        "legs_flagged_out_of_range": 11
+      },
+      "requirements": [
+        "SYS-MP-005"
+      ],
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "tests/test_requirements.py::test_sys_mp_006_planning_time",
+      "measured": {
+        "planning_time_s": 0.0476
+      },
+      "requirements": [
+        "SYS-MP-006"
+      ],
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "tests/test_requirements.py::test_sys_mp_007_icd002_schema",
+      "measured": {
+        "plans_validated": 8
+      },
+      "requirements": [
+        "SYS-MP-007"
+      ],
+      "outcome": "passed"
+    }
+  ]
+}
