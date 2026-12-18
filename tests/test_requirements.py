@@ -22,7 +22,7 @@ from planner import export as exporter
 from planner.partition import balance, partition
 
 SCEN = Path(__file__).resolve().parent.parent / "scenarios"
-FEASIBLE = ["coastal_a", "two_aircraft", "max_area_400km2"]
+FEASIBLE = ["coastal_a", "coastal_a_wind", "two_aircraft", "max_area_400km2"]
 
 
 @lru_cache(maxsize=None)
@@ -109,28 +109,49 @@ def test_sys_mp_004_energy_reserve(tmp_path, measure):
 # ------------------------------------------------------------------ SYS-MP-005
 @pytest.mark.req("SYS-MP-005")
 def test_sys_mp_005_link_range_and_rally(measure):
-    flagged_total = 0
+    longest = 0.0
+    n_windows = 0
     for name in FEASIBLE:
         ps = planned(name)
         scn = ps.scenario
         for p in ps.plans:
+            route = p.route
             # Independent check: sample each leg densely and compare with the planner's flags.
             expected = []
-            for i, (a, b) in enumerate(legs(p.route)):
+            for i, (a, b) in enumerate(legs(route)):
                 ts = np.linspace(0, 1, 50)
                 d = [math.hypot(a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])) for t in ts]
                 if max(d) > scn.link_range_m:
                     expected.append(i)
             assert p.out_of_link_legs == expected
-            flagged_total += len(expected)
+            # Every out-of-range leg lies inside a declared window, and no window is too long.
+            covered = {i for w in p.link_windows for i in range(w["fromSeq"], w["toSeq"])}
+            assert set(expected) == covered
+            for w in p.link_windows:
+                assert w["predictedDuration_s"] <= 600.0
+                longest = max(longest, w["predictedDuration_s"])
+            n_windows += len(p.link_windows)
 
             r = Point(p.rally)
             assert math.hypot(*p.rally) <= scn.link_range_m
             for z in scn.no_fly_zones:
-                assert r.distance(z) >= scn.nfz_buffer_m
-    # coastal_a's far edge is beyond 50 km, so the check must actually fire.
-    assert any(p.out_of_link_legs for p in planned("coastal_a").plans)
-    measure("legs_flagged_out_of_range", flagged_total)
+                assert r.distance(z) >= scn.nfz_buffer_m + 300  # room to loiter (finding F-5)
+    # coastal_a's far edge is beyond 50 km, so windows must actually be declared.
+    assert any(p.link_windows for p in planned("coastal_a").plans)
+    measure("planned_windows", n_windows)
+    measure("longest_window_s", longest)
+
+
+def test_mp_005_long_axis_tracks_would_break_silence_limit():
+    """Why the orientation search exists: coastal_a TERN-3 with tracks forced along the
+    long axis would be out of radio contact for about 45 minutes in one stretch."""
+    scn = Scenario.from_yaml(SCEN / "coastal_a.yaml")
+    scn.orientation_step_deg = 0
+    p = plan_mission(scn).plans[2]
+    assert p.status == "REJECTED"
+    assert "SYS-MP-005" in p.reasons[0]
+    assert max(w["predictedDuration_s"] for w in p.link_windows) > 1800
+    assert planned("coastal_a").plans[2].status == "ACCEPTED"
 
 
 # ------------------------------------------------------------------ SYS-MP-006
@@ -146,6 +167,31 @@ def test_sys_mp_006_planning_time(measure):
 
 
 # ------------------------------------------------------------------ SYS-MP-007
+# ------------------------------------------------------------------ SYS-MP-008
+@pytest.mark.req("SYS-MP-008")
+def test_sys_mp_008_wind_energy(measure):
+    from planner.energy import estimate, ground_speed
+    from planner.scenario import Aircraft
+
+    ac = Aircraft(turn_energy_wh_per_rad=0, vtol_energy_wh=0)
+    V = ac.cruise_speed_mps
+    # Closed-form cases: head/tail/cross wind on a single leg.
+    assert ground_speed((0, 0), (1000, 0), V, (-10, 0)) == pytest.approx(15.0)
+    assert ground_speed((0, 0), (1000, 0), V, (10, 0)) == pytest.approx(35.0)
+    assert ground_speed((0, 0), (1000, 0), V, (0, 10)) == pytest.approx(math.sqrt(V**2 - 100))
+    # Out-and-back always costs more in wind than in still air.
+    route = [(0, 0), (30_000, 0), (0, 0)]
+    still = estimate(route, ac).energy_wh
+    windy = estimate(route, ac, (8, 0)).energy_wh
+    assert windy == pytest.approx(still * V**2 / (V**2 - 64), rel=1e-9)
+    # Planner uses the forecast: same geometry, wind raises the prediction.
+    calm, wind = planned("coastal_a"), planned("coastal_a_wind")
+    rise = max(w.estimate.energy_wh / c.estimate.energy_wh - 1 for c, w in zip(calm.plans, wind.plans))
+    assert rise > 0.02
+    assert wind.accepted
+    measure("max_energy_increase_in_10mps_wind", rise)
+
+
 @pytest.mark.req("SYS-MP-007")
 def test_sys_mp_007_icd002_schema(tmp_path, measure):
     schema = json.loads(exporter.SCHEMA_PATH.read_text())
@@ -155,6 +201,7 @@ def test_sys_mp_007_icd002_schema(tmp_path, measure):
         for f in exporter.export(ps, tmp_path / name):
             doc = json.loads(f.read_text())
             jsonschema.validate(doc, schema, cls=jsonschema.Draft202012Validator)
+            assert doc["version"] == "1.1" and "plannedLinkLoss" in doc and "forecastWind" in doc
             n += 1
             # Round trip: exported lat/lon lands back on the planned point (< 0.1 m).
             plan = next(p for p in ps.plans if p.vehicle_id == doc["vehicleId"])

@@ -1,0 +1,50 @@
+# Notional scenario. Coordinates are illustrative, not real airspace.
+name: coastal_a_wind
+description: coastal_a with a 10 m/s forecast wind from the north-east (SYS-MP-008).
+launch:
+  lat: 50.33
+  lon: -4.63
+n_aircraft: 3
+search_area:
+- - 50.05121
+  - -4.75679
+- - 50.0692
+  - -4.50321
+- - 49.87135
+  - -4.47503
+- - 49.86235
+  - -4.7427
+no_fly_zones:
+- name: firing_range_D101
+  polygon:
+  - - 50.00624
+    - -4.54547
+  - - 50.00624
+    - -4.43277
+  - - 49.91631
+    - -4.43277
+  - - 49.91631
+    - -4.54547
+- name: wind_farm_W1
+  polygon:
+  - - 49.97027
+    - -4.68635
+  - - 49.97027
+    - -4.64409
+  - - 49.94329
+    - -4.64409
+  - - 49.94329
+    - -4.68635
+- name: port_control_zone
+  polygon:
+  - - 50.24906
+    - -4.67226
+  - - 50.24906
+    - -4.57365
+  - - 50.1951
+    - -4.57365
+  - - 50.1951
+    - -4.67226
+wind:
+  east: -7.07
+  north: -7.07

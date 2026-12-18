@@ -63,6 +63,9 @@ class Scenario:
     link_range_m: float = 50_000.0  # ICD-001 nominal range
     rally_range_fraction: float = 0.8  # rally point placed at <= 80 % of link range (risk R-1)
     energy_reserve_fraction: float = 0.2  # SYS-MP-004
+    wind: tuple[float, float] = (0.0, 0.0)  # forecast, m/s east/north (SYS-MP-008)
+    max_planned_silence_s: float = 600.0  # SYS-MP-005 rev C
+    orientation_step_deg: float = 15.0  # track-orientation search resolution (0 disables search)
     description: str = ""
 
     # ----------------------------------------------------------------- derived geometry
@@ -90,6 +93,8 @@ class Scenario:
     def from_yaml(cls, path: str | Path) -> "Scenario":
         d = yaml.safe_load(Path(path).read_text())
         ac = Aircraft(**d.pop("aircraft", {}))
+        if "wind" in d:
+            d["wind"] = (float(d["wind"]["east"]), float(d["wind"]["north"]))
         launch = d.pop("launch")
         return cls(
             name=d.pop("name", Path(path).stem),

@@ -22,9 +22,14 @@ XY = tuple[float, float]
 MIN_SEGMENT_M = 1.0
 
 
-def lanes(region: BaseGeometry, flyable: BaseGeometry, spacing: float) -> list[list[tuple[XY, XY]]]:
-    """Return tracks as lists of (start, end) segments, west-to-east in the rotated frame."""
-    theta = long_axis_angle(region)
+def lanes(region: BaseGeometry, flyable: BaseGeometry, spacing: float,
+          theta: float | None = None) -> list[list[tuple[XY, XY]]]:
+    """Return tracks as lists of (start, end) segments, running at angle ``theta`` (rad).
+
+    Default orientation is the region's long axis (fewest turns).
+    """
+    if theta is None:
+        theta = long_axis_angle(region)
     origin = region.centroid
     rot_region = affinity.rotate(region, -theta, origin=origin, use_radians=True)
     rot_fly = affinity.rotate(flyable, -theta, origin=origin, use_radians=True)

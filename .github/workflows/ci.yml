@@ -12,9 +12,11 @@ jobs:
         run: pytest -v --evidence verification/results.json
       - name: Plan every scenario
         run: |
-          for s in coastal_a two_aircraft max_area_400km2; do python -m planner scenarios/$s.yaml --out out; done
+          for s in coastal_a coastal_a_wind two_aircraft max_area_400km2; do python -m planner scenarios/$s.yaml --out out; done
           # Negative case must be rejected (exit code 2)
           python -m planner scenarios/single_aircraft_overreach.yaml --out out --no-plot && exit 1 || [ $? -eq 2 ]
+      - name: Search-effectiveness trade study
+        run: python -m planner.trade scenarios/max_area_400km2.yaml --out out/trade
       - uses: actions/upload-artifact@v4
         with:
           name: plans-and-evidence

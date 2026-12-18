@@ -107,3 +107,33 @@ def test_rally_point_pulled_in_range_and_out_of_nfz():
     r = rally_point(region, (0, 0), 40_000, dec)
     assert math.hypot(*r) <= 40_000 + 1e-6
     assert dec.point_clear(r)
+
+
+def test_link_loss_windows_group_consecutive_legs():
+    from planner.link import link_loss_windows
+    pts = [(0, 0), (60_000, 0), (40_000, 0), (45_000, 0), (60_000, 0), (0, 0)]
+    times = [10, 20, 30, 40, 50]
+    w = link_loss_windows(pts, times, (0, 0), 50_000)
+    assert w == [{"fromSeq": 0, "toSeq": 2, "predictedDuration_s": 30.0},
+                 {"fromSeq": 3, "toSeq": 5, "predictedDuration_s": 90.0}]
+
+
+def test_split_at_range_isolates_silent_portion():
+    from planner.link import out_of_range_legs, split_at_range
+    pts = split_at_range([(0, -40_000), (0, -60_000), (1000, -40_000)], (0, 0), 50_000)
+    assert len(pts) == 5
+    assert out_of_range_legs(pts, (0, 0), 50_000) == [1, 2]
+    assert math.hypot(*pts[1]) == pytest.approx(50_000, abs=0.02)
+
+
+def test_effectiveness_matches_coverage():
+    """Monte Carlo POD should agree with geometric coverage (the detector almost never
+    misses a target that passes through the middle of the swath)."""
+    from planner import Scenario, plan_mission
+    from planner.analysis import effectiveness
+    from pathlib import Path
+    scn = Scenario.from_yaml(Path(__file__).resolve().parent.parent / "scenarios" / "two_aircraft.yaml")
+    ps = plan_mission(scn)
+    e = effectiveness(ps, n_targets=800, seed=1)
+    assert abs(e.pod - ps.coverage_fraction) < 0.02
+    assert 0 < e.t50_min < e.t90_min

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 
+from shapely.geometry import Point
 from shapely.geometry.base import BaseGeometry
 
 from .deconflict import Deconflictor
@@ -22,8 +23,58 @@ def out_of_range_legs(points: list[XY], gcs: XY, link_range_m: float) -> list[in
     return [i for i in range(len(points) - 1) if far(points[i]) or far(points[i + 1])]
 
 
+def split_at_range(points: list[XY], gcs: XY, link_range_m: float) -> list[XY]:
+    """Insert a waypoint wherever a leg crosses the link-range circle.
+
+    Without this, a 7 km search track that is only out of range for its last
+    1.5 km would count as fully silent, and the declared windows would be several
+    times longer than the real silence. Inserted points sit 1 cm inside the
+    circle, so every leg is either fully in range or fully out of it.
+    """
+    out = [points[0]]
+    R = link_range_m
+    for a, b in zip(points[:-1], points[1:]):
+        ax, ay = a[0] - gcs[0], a[1] - gcs[1]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        A = dx * dx + dy * dy
+        B = 2 * (ax * dx + ay * dy)
+        C = ax * ax + ay * ay - R * R
+        disc = B * B - 4 * A * C
+        if A > 0 and disc > 0:
+            r = math.sqrt(disc)
+            for t in sorted({(-B - r) / (2 * A), (-B + r) / (2 * A)}):
+                if 1e-6 < t < 1 - 1e-6:
+                    x, y = ax + t * dx, ay + t * dy
+                    k = (R - 0.01) / math.hypot(x, y)
+                    out.append((gcs[0] + x * k, gcs[1] + y * k))
+        out.append(b)
+    return out
+
+
+def link_loss_windows(points: list[XY], times: list[float], gcs: XY, link_range_m: float) -> list[dict]:
+    """Group consecutive out-of-range legs into planned link-loss windows (SYS-MP-005, rev C).
+
+    Leg i runs from waypoint i to waypoint i+1, so a run of legs i..j is declared
+    as waypoints i..j+1 with the summed predicted flight time.
+    """
+    legs = out_of_range_legs(points, gcs, link_range_m)
+    windows: list[dict] = []
+    for i in legs:
+        if windows and windows[-1]["_last"] == i - 1:
+            w = windows[-1]
+            w["_last"] = i
+            w["toSeq"] = i + 1
+            w["predictedDuration_s"] += times[i]
+        else:
+            windows.append({"fromSeq": i, "toSeq": i + 1, "predictedDuration_s": times[i], "_last": i})
+    for w in windows:
+        del w["_last"]
+        w["predictedDuration_s"] = round(w["predictedDuration_s"], 1)
+    return windows
+
+
 def rally_point(region: BaseGeometry, gcs: XY, max_range_m: float, deconflictor: Deconflictor,
-                ring_step_m: float = 250.0, max_rings: int = 80) -> XY:
+                ring_step_m: float = 250.0, max_rings: int = 80, hold_clearance_m: float = 300.0) -> XY:
     """Point closest to the aircraft's sub-area centroid that is in range and clear of all NFZs.
 
     Start at the centroid, pulled back along the line to the GCS until it is within
@@ -37,7 +88,13 @@ def rally_point(region: BaseGeometry, gcs: XY, max_range_m: float, deconflictor:
     target = (gcs[0] + dx * scale, gcs[1] + dy * scale)
 
     def ok(p: XY) -> bool:
-        return math.dist(p, gcs) <= max_range_m + 1e-6 and deconflictor.point_clear(p)
+        # Clear of the buffered zone by a holding orbit (200 m) plus wind drift margin, so an
+        # aircraft loitering at the rally point never has to rely on the geofence (finding F-5).
+        if math.dist(p, gcs) > max_range_m + 1e-6:
+            return False
+        if deconflictor.keepout is None:
+            return True
+        return Point(p).distance(deconflictor.keepout) >= hold_clearance_m
 
     if ok(target):
         return target

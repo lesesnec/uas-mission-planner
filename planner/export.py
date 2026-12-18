@@ -30,7 +30,7 @@ def to_icd002(plan_set: MissionPlanSet, plan: VehiclePlan, seq: int = 1) -> dict
 
     doc = {
         "icd": "ICD-002",
-        "version": "1.0",
+        "version": "1.1",
         "header": {"senderId": "GCS-1", "seq": seq, "timestamp": 0.0},
         "planId": f"{scn.name}-{plan.vehicle_id}",
         "vehicleId": plan.vehicle_id,
@@ -41,6 +41,8 @@ def to_icd002(plan_set: MissionPlanSet, plan: VehiclePlan, seq: int = 1) -> dict
         "rallyPoint": ll(plan.rally, scn.altitude_m + 30),
         "searchArea": [list(pt) for pt in scn.search_area_ll],
         "noFlyZones": [[list(pt) for pt in z] for z in scn.no_fly_zones_ll],
+        "plannedLinkLoss": plan.link_windows,
+        "forecastWind": {"east_mps": scn.wind[0], "north_mps": scn.wind[1]},
         "constraints": {
             "nfzBuffer_m": scn.nfz_buffer_m,
             "linkRange_m": scn.link_range_m,
