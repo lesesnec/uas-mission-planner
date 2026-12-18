@@ -1,7 +1,7 @@
 {
   "repo": "uas-mission-planner",
-  "commit": "42ec38ebe4a4",
-  "generated": "2026-12-18T09:16:15+00:00",
+  "commit": "0e39aee5826b",
+  "generated": "2026-12-18T14:55:57+00:00",
   "results": [
     {
       "nodeid": "tests/test_requirements.py::test_sys_mp_001_coverage",
@@ -26,7 +26,7 @@
     {
       "nodeid": "tests/test_requirements.py::test_sys_mp_003_nfz_clearance",
       "measured": {
-        "min_nfz_clearance_m": 203.0619
+        "min_nfz_clearance_m": 203.0613
       },
       "requirements": [
         "SYS-MP-003"
@@ -36,8 +36,8 @@
     {
       "nodeid": "tests/test_requirements.py::test_sys_mp_004_energy_reserve",
       "measured": {
-        "max_energy_fraction_accepted": 0.5032,
-        "overreach_energy_fraction": 1.2167
+        "max_energy_fraction_accepted": 0.5682,
+        "overreach_energy_fraction": 1.1922
       },
       "requirements": [
         "SYS-MP-004"
@@ -47,7 +47,8 @@
     {
       "nodeid": "tests/test_requirements.py::test_sys_mp_005_link_range_and_rally",
       "measured": {
-        "legs_flagged_out_of_range": 11
+        "planned_windows": 40,
+        "longest_window_s": 252.8
       },
       "requirements": [
         "SYS-MP-005"
@@ -57,7 +58,7 @@
     {
       "nodeid": "tests/test_requirements.py::test_sys_mp_006_planning_time",
       "measured": {
-        "planning_time_s": 0.0476
+        "planning_time_s": 0.3303
       },
       "requirements": [
         "SYS-MP-006"
@@ -67,10 +68,20 @@
     {
       "nodeid": "tests/test_requirements.py::test_sys_mp_007_icd002_schema",
       "measured": {
-        "plans_validated": 8
+        "plans_validated": 11
       },
       "requirements": [
         "SYS-MP-007"
+      ],
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "tests/test_requirements.py::test_sys_mp_008_wind_energy",
+      "measured": {
+        "max_energy_increase_in_10mps_wind": 0.1301
+      },
+      "requirements": [
+        "SYS-MP-008"
       ],
       "outcome": "passed"
     }
